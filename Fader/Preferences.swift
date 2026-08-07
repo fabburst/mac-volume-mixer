@@ -45,7 +45,7 @@ final class Preferences: ObservableObject {
         static let hotKeyCode = "hotKeyCode"
         static let hotKeyModifiers = "hotKeyModifiers"
         static let panelEdge = "panelEdge"
-        static let isPinned = "isPinned"
+        static let hideOnClickAway = "hideOnClickAway"
         static let autoDuck = "autoDuck"
         static let duckLevel = "duckLevel"
         static let hideFinder = "hideFinder"
@@ -71,8 +71,10 @@ final class Preferences: ObservableObject {
         didSet { defaults.set(panelEdge.rawValue, forKey: Key.panelEdge) }
     }
 
-    @Published var isPinned: Bool {
-        didSet { defaults.set(isPinned, forKey: Key.isPinned) }
+    /// Off by default: the panel stays put until it is explicitly dismissed, rather than
+    /// vanishing the moment focus moves to another window.
+    @Published var hideOnClickAway: Bool {
+        didSet { defaults.set(hideOnClickAway, forKey: Key.hideOnClickAway) }
     }
 
     @Published var autoDuckEnabled: Bool {
@@ -100,7 +102,7 @@ final class Preferences: ObservableObject {
         hotKeyModifiers = storedModifiers == 0 ? UInt32(optionKey | cmdKey) : UInt32(storedModifiers)
 
         panelEdge = PanelEdge(rawValue: defaults.string(forKey: Key.panelEdge) ?? "") ?? .right
-        isPinned = defaults.bool(forKey: Key.isPinned)
+        hideOnClickAway = defaults.bool(forKey: Key.hideOnClickAway)
         autoDuckEnabled = defaults.object(forKey: Key.autoDuck) as? Bool ?? false
         duckLevel = defaults.object(forKey: Key.duckLevel) as? Double ?? 0.25
         hideFinderEnabled = defaults.object(forKey: Key.hideFinder) as? Bool ?? false

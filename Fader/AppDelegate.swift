@@ -14,8 +14,16 @@ import Carbon.HIToolbox
 /// A nonactivating panel that can still become key, so SwiftUI controls
 /// (like the drag-to-set rows) can track mouse drags without the app stealing focus.
 final class FloatingPanel: NSPanel {
+    /// Called on Escape. The panel no longer dismisses itself when focus moves elsewhere,
+    /// so it needs a deliberate way out besides the hotkey.
+    var onCancel: (() -> Void)?
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    override func cancelOperation(_ sender: Any?) {
+        onCancel?()
+    }
 }
 
 /// Owns the floating "island" panel: no Dock icon, summoned from a screen edge with a
@@ -59,14 +67,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupScrollToAdjust()
         registerHotKey()
 
-        // Unpinning should let a panel that is currently open behave normally again.
-        prefs.$isPinned
-            .sink { [weak self] pinned in
-                guard let self, !pinned, self.isVisible, self.panel?.isKeyWindow == false else { return }
-                self.hide()
-            }
-            .store(in: &cancellables)
-
         // Mark the menu bar icon when an update lands, so it's noticeable without the
         // user opening the menu to look.
         updates.$availableUpdate
@@ -80,14 +80,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
-        // Launching or switching to another app can order its windows above ours, so
-        // re-assert the panel's position whenever the active app changes.
-        NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-        ) { _ in
-            Task { @MainActor [weak self] in
-                guard let self, self.isVisible else { return }
-                self.panel?.orderFrontRegardless()
+        // Activating another app, or switching Space, can order its windows above ours,
+        // so re-assert the panel's position on both.
+        for name in [NSWorkspace.didActivateApplicationNotification,
+                     NSWorkspace.activeSpaceDidChangeNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(
+                forName: name, object: nil, queue: .main
+            ) { _ in
+                Task { @MainActor [weak self] in
+                    guard let self, self.isVisible else { return }
+                    self.panel?.orderFrontRegardless()
+                }
             }
         }
     }
@@ -104,17 +107,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
-        // `.floating` only clears ordinary windows — other apps' own floating panels (video
-        // PiP, overlays, other menu bar utilities) sit at the same level and can cover us.
-        // `.popUpMenu` is above every ordinary and floating window without reaching the
-        // screen-saver/alert levels reserved for the system.
-        panel.level = .popUpMenu
+        // `.floating` only clears ordinary windows; other apps' own floating panels (video
+        // picture-in-picture, overlays, other menu bar utilities) sit at the same level and
+        // could cover the mixer. `.screenSaver` sits above all of them, including the menu
+        // bar and Dock, which is what "always on top" has to mean to be useful.
+        panel.level = .screenSaver
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         panel.isMovableByWindowBackground = false
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         // Always dark, regardless of the system light/dark setting.
         panel.appearance = NSAppearance(named: .darkAqua)
+
+        panel.onCancel = { [weak self] in self?.hide() }
 
         NotificationCenter.default.addObserver(
             self, selector: #selector(panelDidResignKey),
@@ -140,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         toggleItem.target = self
         menu.addItem(toggleItem)
 
-        let pinItem = NSMenuItem(title: "Keep Open", action: #selector(togglePin), keyEquivalent: "")
+        let pinItem = NSMenuItem(title: "Hide When Clicking Away", action: #selector(togglePin), keyEquivalent: "")
         pinItem.target = self
         pinItem.tag = MenuTag.pin.rawValue
         menu.addItem(pinItem)
@@ -205,7 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func openReleasePage() { updates.openReleasePage() }
 
     @objc private func togglePin() {
-        prefs.isPinned.toggle()
+        prefs.hideOnClickAway.toggle()
     }
 
     @objc private func toggleDuck() {
@@ -263,7 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func panelDidResignKey() {
-        guard isVisible, !prefs.isPinned else { return }
+        guard isVisible, prefs.hideOnClickAway else { return }
         hide()
     }
 
@@ -344,7 +349,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuDelegate {
     /// Rebuild the dynamic bits right before the menu is shown, so state is never stale.
     func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.item(withTag: MenuTag.pin.rawValue)?.state = prefs.isPinned ? .on : .off
+        menu.item(withTag: MenuTag.pin.rawValue)?.state = prefs.hideOnClickAway ? .on : .off
         menu.item(withTag: MenuTag.duck.rawValue)?.state = prefs.autoDuckEnabled ? .on : .off
 
         if let updateItem = menu.item(withTag: MenuTag.update.rawValue) {

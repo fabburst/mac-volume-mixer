@@ -48,7 +48,7 @@ struct SettingsView: View {
                     }
                 }
 
-                Toggle("Keep panel open (pin)", isOn: $prefs.isPinned)
+                Toggle("Hide when clicking away", isOn: $prefs.hideOnClickAway)
                 Toggle("Hide Finder", isOn: $prefs.hideFinderEnabled)
             }
 

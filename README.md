@@ -25,6 +25,8 @@ macOS gives you exactly one volume. Fader gives you one per app.
 
 Volumes, mutes and routing are remembered per app across restarts.
 
+The panel floats above every other window and stays put until you dismiss it with the hotkey, Escape, or the menu bar. If you'd rather it disappear as soon as you click elsewhere, turn on "Hide when clicking away" in Settings.
+
 ## Updates
 
 Fader checks GitHub Releases on launch and once a day. When a newer version exists, the menu bar icon picks up a badge and an "Update to x.y" item appears in the menu, linking to the release.
