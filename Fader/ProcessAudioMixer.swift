@@ -246,6 +246,16 @@ final class ProcessAudioMixer: ObservableObject {
         }
         let audioProcesses = CoreAudioProcess.runningAudioProcesses()
 
+        // A tap whose replay engine has died still mutes its app at the source, so the app
+        // would go silent with no clue why. Drop those and let the pass below rebuild them.
+        for (bundleID, tap) in taps where tap.needsRebuild || !tap.isRunning {
+            FaderLog.write("rebuilding stalled tap for \(bundleID)")
+            taps.removeValue(forKey: bundleID)?.stop()
+            if let index = apps.firstIndex(where: { $0.bundleID == bundleID }) {
+                apps[index].isActive = false
+            }
+        }
+
         // Apps holding the microphone open are the call apps — a live signal that covers
         // browser calls (Meet, Teams web) no hardcoded list could. It is only *used*
         // together with that app's output level, because apps like Zoom keep the mic open
