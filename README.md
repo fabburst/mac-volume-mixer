@@ -25,6 +25,12 @@ macOS gives you exactly one volume. Fader gives you one per app.
 
 Volumes, mutes and routing are remembered per app across restarts.
 
+## Updates
+
+Fader checks GitHub Releases on launch and once a day. When a newer version exists, the menu bar icon picks up a badge and an "Update to x.y" item appears in the menu, linking to the release.
+
+It deliberately does not install updates for you. Fader is not signed with an Apple Developer ID, and macOS ties privacy permissions to the signing identity — so replacing the app in place would drop your audio-capture grant and Fader would go silent with no explanation. Updating by hand keeps you in the loop for the permission prompt that follows.
+
 ## Requirements
 
 - macOS 14.4 or later (Fader uses Core Audio process taps, added in macOS 14.2)

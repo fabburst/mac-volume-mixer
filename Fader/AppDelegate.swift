@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private let mixer = ProcessAudioMixer()
     private let prefs = Preferences.shared
+    private let updates = UpdateChecker()
     private var isVisible = false
 
     private let panelWidth: CGFloat = 344
@@ -63,6 +64,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] pinned in
                 guard let self, !pinned, self.isVisible, self.panel?.isKeyWindow == false else { return }
                 self.hide()
+            }
+            .store(in: &cancellables)
+
+        // Mark the menu bar icon when an update lands, so it's noticeable without the
+        // user opening the menu to look.
+        updates.$availableUpdate
+            .receive(on: RunLoop.main)
+            .sink { [weak self] update in
+                guard let button = self?.statusItem?.button else { return }
+                button.image = NSImage(
+                    systemSymbolName: update == nil ? "slider.horizontal.3" : "slider.horizontal.3.badge.exclamationmark",
+                    accessibilityDescription: update == nil ? "Fader" : "Fader — update available")
+                button.toolTip = update.map { "Fader \($0.version) is available" }
             }
             .store(in: &cancellables)
 
@@ -153,6 +167,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
+        // Only shown once an update actually exists; hidden the rest of the time.
+        let updateItem = NSMenuItem(title: "", action: #selector(openReleasePage), keyEquivalent: "")
+        updateItem.target = self
+        updateItem.tag = MenuTag.update.rawValue
+        updateItem.isHidden = true
+        menu.addItem(updateItem)
+
         let quitItem = NSMenuItem(title: "Quit Fader", action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
@@ -162,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private enum MenuTag: Int {
-        case pin = 1, duck = 2, profiles = 3
+        case pin = 1, duck = 2, profiles = 3, update = 4
     }
 
     /// Scrolling over the menu bar icon nudges the frontmost app's volume without
@@ -181,6 +202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func toggleFromMenu() { toggle() }
     @objc private func quit() { NSApp.terminate(nil) }
+    @objc private func openReleasePage() { updates.openReleasePage() }
 
     @objc private func togglePin() {
         prefs.isPinned.toggle()
@@ -324,6 +346,15 @@ extension AppDelegate: NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.item(withTag: MenuTag.pin.rawValue)?.state = prefs.isPinned ? .on : .off
         menu.item(withTag: MenuTag.duck.rawValue)?.state = prefs.autoDuckEnabled ? .on : .off
+
+        if let updateItem = menu.item(withTag: MenuTag.update.rawValue) {
+            if let update = updates.availableUpdate {
+                updateItem.title = "Update to \(update.version)…"
+                updateItem.isHidden = false
+            } else {
+                updateItem.isHidden = true
+            }
+        }
 
         guard let profilesItem = menu.item(withTag: MenuTag.profiles.rawValue) else { return }
         let submenu = NSMenu()
