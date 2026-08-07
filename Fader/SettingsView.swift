@@ -147,16 +147,23 @@ struct HotKeyRecorder: View {
     @State private var monitor: Any?
 
     var body: some View {
-        Button(isRecording ? "Press keys…" : HotKeyFormatter.describe(keyCode: keyCode, modifiers: modifiers)) {
+        Button(isRecording ? "Press keys… (esc to cancel)" : HotKeyFormatter.describe(keyCode: keyCode, modifiers: modifiers)) {
             isRecording ? stop() : start()
         }
-        .frame(minWidth: 120)
+        .frame(minWidth: 150)
         .onDisappear(perform: stop)
     }
 
     private func start() {
         isRecording = true
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            // Escape leaves the existing shortcut alone. Without a way out, an armed
+            // recorder silently rebinds itself to whatever the user happens to press next.
+            if event.keyCode == UInt16(kVK_Escape) {
+                stop()
+                return nil
+            }
+
             let carbonModifiers = HotKeyFormatter.carbonModifiers(from: event.modifierFlags)
             // Require at least one modifier, otherwise the shortcut would fire while typing.
             guard carbonModifiers != 0 else { return nil }

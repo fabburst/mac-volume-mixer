@@ -65,6 +65,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.hide()
             }
             .store(in: &cancellables)
+
+        // Launching or switching to another app can order its windows above ours, so
+        // re-assert the panel's position whenever the active app changes.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.isVisible else { return }
+                self.panel?.orderFrontRegardless()
+            }
+        }
     }
 
     // MARK: - Panel
@@ -79,7 +90,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
-        panel.level = .floating
+        // `.floating` only clears ordinary windows — other apps' own floating panels (video
+        // PiP, overlays, other menu bar utilities) sit at the same level and can cover us.
+        // `.popUpMenu` is above every ordinary and floating window without reaching the
+        // screen-saver/alert levels reserved for the system.
+        panel.level = .popUpMenu
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         panel.isMovableByWindowBackground = false
         panel.hidesOnDeactivate = false
@@ -273,6 +288,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.setFrame(hidden, display: false)
         panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
+        // `makeKeyAndOrderFront` only orders within the active app; as a background agent
+        // we're usually not it, so force the panel in front of everything regardless.
+        panel.orderFrontRegardless()
 
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.42

@@ -250,9 +250,12 @@ final class ProcessAudioMixer: ObservableObject {
         // browser calls (Meet, Teams web) no hardcoded list could. It is only *used*
         // together with that app's output level, because apps like Zoom keep the mic open
         // outside of meetings and would otherwise duck everything forever.
+        // Fader's own taps read from an aggregate input device, so it shows up as a
+        // microphone user itself — exclude it or it looks like a permanent call.
+        let ownBundleID = Bundle.main.bundleIdentifier
         let previousCallBundleIDs = callBundleIDs
         callBundleIDs = Set(audioProcesses.lazy
-            .filter(\.isRunningInput)
+            .filter { $0.isRunningInput && $0.bundleID != ownBundleID }
             .map { process in
                 runningApps.compactMap(\.bundleIdentifier)
                     .first { process.bundleID == $0 || process.bundleID.hasPrefix($0 + ".") }
