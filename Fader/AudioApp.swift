@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct AudioApp: Identifiable {
+struct AudioApp: Identifiable, Equatable {
     var id: String { bundleID }
     let name: String
     let bundleID: String

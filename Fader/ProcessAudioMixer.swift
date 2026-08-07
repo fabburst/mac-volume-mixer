@@ -74,6 +74,8 @@ final class ProcessAudioMixer: ObservableObject {
     private var pendingBundleIDs: Set<String> = []
     private var refreshTimer: Timer?
     private var meterTimer: Timer?
+    /// Whether the island is on screen, i.e. whether meter levels are worth publishing.
+    private var isPanelVisible = false
     private let audioSetupQueue = DispatchQueue(label: "com.fader.audiosetup")
 
     /// Bundle IDs currently holding the microphone open. Anything using input is on a
@@ -87,11 +89,32 @@ final class ProcessAudioMixer: ObservableObject {
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { _ in
             Task { @MainActor [weak self] in self?.refresh() }
         }
-        // Meters need to be much livelier than the app-discovery poll.
-        meterTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 24.0, repeats: true) { _ in
+        refreshTimer?.tolerance = 0.5
+        startMeterTimer()
+        outputDevices = AudioDevices.outputDevices()
+    }
+
+    /// The panel is hidden most of the time. Publishing meter levels while nothing is on
+    /// screen still invalidates the view graph and relayouts every row, which costs far
+    /// more than the meters are worth — in a debug build it alone saturates a core. So the
+    /// poll keeps running for auto-duck, but slower, and stops writing to `apps`.
+    func setPanelVisible(_ visible: Bool) {
+        guard visible != isPanelVisible else { return }
+        isPanelVisible = visible
+        startMeterTimer()
+    }
+
+    private func startMeterTimer() {
+        meterTimer?.invalidate()
+        // Visible: 24fps, smooth enough to read as a live meter. Hidden: a slow tick that
+        // only feeds auto-duck, whose 1.5s hold needs nothing faster.
+        let interval = isPanelVisible ? 1.0 / 24.0 : 1.0 / 10.0
+        let timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
             Task { @MainActor [weak self] in self?.updateMeters() }
         }
-        outputDevices = AudioDevices.outputDevices()
+        // Let the OS coalesce these wakeups instead of forcing a precise wake for each.
+        timer.tolerance = interval * 0.25
+        meterTimer = timer
     }
 
     deinit {
@@ -196,7 +219,12 @@ final class ProcessAudioMixer: ObservableObject {
         var someoneIsTalking = false
         for index in apps.indices {
             let level = Double(taps[apps[index].bundleID]?.level ?? 0)
-            apps[index].level = level
+            // `apps` is @Published and holds structs, so *any* write republishes the whole
+            // array and relayouts every row — even writing an identical value. Only write
+            // when the level visibly moved, and only when there is a panel to show it on.
+            if isPanelVisible, abs(level - apps[index].level) > 0.004 {
+                apps[index].level = level
+            }
             if level > 0.02, callBundleIDs.contains(apps[index].bundleID) {
                 someoneIsTalking = true
             }
@@ -339,7 +367,9 @@ final class ProcessAudioMixer: ObservableObject {
             if $0.isActive != $1.isActive { return $0.isActive }
             return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
-        apps = updated
+        // Discovery runs every 2s and usually finds exactly what it found last time.
+        // Assigning regardless would republish and relayout the whole list for nothing.
+        if updated != apps { apps = updated }
 
         let stillRunning = Set(updated.map(\.bundleID))
         for bundleID in taps.keys where !stillRunning.contains(bundleID) {

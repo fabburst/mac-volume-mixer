@@ -336,6 +336,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             panel.animator().alphaValue = 1
         }
         isVisible = true
+        mixer.setPanelVisible(true)
     }
 
     private func hide() {
@@ -348,8 +349,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             context.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.9, 0.5)
             panel.animator().setFrame(hidden, display: true)
             panel.animator().alphaValue = 0
-        }, completionHandler: { [weak panel] in
+        }, completionHandler: { [weak self, weak panel] in
             panel?.orderOut(nil)
+            // AppKit runs this on the main thread, but the closure is nonisolated, so state
+            // the isolation rather than hopping — a Task would land after a later show().
+            MainActor.assumeIsolated {
+                // Only once it is actually off screen, so meters stay live through the
+                // slide-out, and not at all if a show() raced in while it was running.
+                guard let self, !self.isVisible else { return }
+                self.mixer.setPanelVisible(false)
+            }
         })
     }
 }
