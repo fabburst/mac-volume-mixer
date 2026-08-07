@@ -44,6 +44,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         signal(SIGUSR1) { _ in
             DispatchQueue.main.async { AppDelegate.current?.toggle() }
         }
+        signal(SIGUSR2) { _ in
+            DispatchQueue.main.async { AppDelegate.current?.openSettings() }
+        }
 
         NSApp.setActivationPolicy(.accessory)
         setupPanel()
@@ -64,8 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupPanel() {
         guard let screen = NSScreen.main else { return }
-        let area = screen.visibleFrame
-        let frame = NSRect(x: area.maxX, y: area.midY - panelHeight / 2, width: panelWidth, height: panelHeight)
+        let frame = frames(on: screen).hidden
 
         let panel = FloatingPanel(contentRect: frame,
                                   styleMask: [.borderless, .nonactivatingPanel],
@@ -86,7 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: NSWindow.didResignKeyNotification, object: panel)
 
         let hosting = NSHostingView(rootView: ContentView(mixer: mixer))
-        hosting.frame = NSRect(x: 0, y: 0, width: panelWidth, height: panelHeight)
+        hosting.autoresizingMask = [.width, .height]
         panel.contentView = hosting
 
         self.panel = panel
@@ -121,6 +123,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         profilesItem.tag = MenuTag.profiles.rawValue
         profilesItem.submenu = NSMenu()
         menu.addItem(profilesItem)
+
+        let saveProfileItem = NSMenuItem(title: "Save Current as Profile…", action: #selector(saveProfile), keyEquivalent: "")
+        saveProfileItem.target = self
+        menu.addItem(saveProfileItem)
 
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
@@ -170,6 +176,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mixer.applyProfile(profile)
     }
 
+    /// Prompts for a name and snapshots every app's current volume.
+    @objc private func saveProfile() {
+        NSApp.activate(ignoringOtherApps: true)
+
+        let alert = NSAlert()
+        alert.messageText = "Save Profile"
+        alert.informativeText = "Stores the current volume of every app so you can restore it later."
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 220, height: 24))
+        field.placeholderString = "Profile name"
+        field.stringValue = "Profile \(prefs.profiles.count + 1)"
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+
+        prefs.profiles.removeAll { $0.name == name }
+        prefs.profiles.append(Profile(name: name, volumes: mixer.currentVolumesForProfile()))
+    }
+
     @objc private func openSettings() {
         if let settingsWindow {
             NSApp.activate(ignoringOtherApps: true)
@@ -209,7 +239,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Show / hide
 
-    /// Panel geometry anchored to the configured screen edge.
+    /// Panel geometry: a floating island, vertically centred and inset from the
+    /// configured screen edge.
     private func frames(on screen: NSScreen) -> (hidden: NSRect, visible: NSRect) {
         let area = screen.visibleFrame
         let originY = area.midY - panelHeight / 2

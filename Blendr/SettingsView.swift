@@ -122,13 +122,13 @@ struct SettingsView: View {
                 TextField("New profile name", text: $newProfileName)
                     .textFieldStyle(.roundedBorder)
                 Button("Save Current") {
-                    let name = newProfileName.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !name.isEmpty else { return }
+                    let typed = newProfileName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    // Fall back to an auto-name so the button is never a dead end.
+                    let name = typed.isEmpty ? "Profile \(prefs.profiles.count + 1)" : typed
                     prefs.profiles.removeAll { $0.name == name }
                     prefs.profiles.append(Profile(name: name, volumes: mixer.currentVolumesForProfile()))
                     newProfileName = ""
                 }
-                .disabled(newProfileName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding()
