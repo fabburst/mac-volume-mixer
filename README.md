@@ -4,7 +4,7 @@
 
 # Fader
 
-**A volume slider for every app on your Mac — and a way to send each one to a different output.**
+**A volume slider for every app on your Mac, and a way to send each one to a different output.**
 
 macOS gives you exactly one volume. Fader gives you one per app.
 
@@ -29,7 +29,7 @@ Volumes, mutes and routing are remembered per app across restarts.
 
 Fader checks GitHub Releases on launch and once a day. When a newer version exists, the menu bar icon picks up a badge and an "Update to x.y" item appears in the menu, linking to the release.
 
-It deliberately does not install updates for you. Fader is not signed with an Apple Developer ID, and macOS ties privacy permissions to the signing identity — so replacing the app in place would drop your audio-capture grant and Fader would go silent with no explanation. Updating by hand keeps you in the loop for the permission prompt that follows.
+It deliberately does not install updates for you. Fader is not signed with an Apple Developer ID, and macOS ties privacy permissions to the signing identity, so replacing the app in place would drop your audio-capture grant and Fader would go silent with no explanation. Updating by hand keeps you in the loop for the permission prompt that follows.
 
 ## Requirements
 
@@ -40,7 +40,7 @@ It deliberately does not install updates for you. Fader is not signed with an Ap
 
 Download the latest `Fader.app` from [Releases](../../releases) and drag it to `/Applications`.
 
-Fader is not yet signed with an Apple Developer ID, so macOS will refuse to open it and claim the app "is damaged". It isn't — that is what Gatekeeper says about any app downloaded without a paid signing certificate. Clear the quarantine flag once:
+Fader is not yet signed with an Apple Developer ID, so macOS will refuse to open it and claim the app "is damaged". It isn't. That is what Gatekeeper says about any app downloaded without a paid signing certificate. Clear the quarantine flag once:
 
 ```sh
 xattr -d com.apple.quarantine /Applications/Fader.app
@@ -48,11 +48,11 @@ xattr -d com.apple.quarantine /Applications/Fader.app
 
 Then open it normally. (If you'd rather not run that, you can [build from source](#building-from-source) instead.)
 
-Fader lives in the menu bar — it has no Dock icon and no main window. Press **⌥⌘B** or click the menu bar icon to open the mixer.
+Fader lives in the menu bar. It has no Dock icon and no main window. Press **⌥⌘B** or click the menu bar icon to open the mixer.
 
 ### Granting audio permission
 
-The first time an app plays audio, macOS asks for permission to record system audio. **Fader needs this to work at all** — it is how the app reads each program's audio in order to control it.
+The first time an app plays audio, macOS asks for permission to record system audio. **Fader needs this to work at all**: it is how the app reads each program's audio in order to control it.
 
 If you dismiss or deny that prompt, Fader will show a "can't hear your apps" screen. macOS does not report a denied permission as an error; it silently hands the app digital silence forever, which is why Fader has to detect it and tell you. To fix it, grant permission in **System Settings → Privacy & Security**, then quit and reopen Fader.
 
@@ -64,14 +64,14 @@ Fader uses the Core Audio **process tap** API (macOS 14.2+):
 
 1. It creates a tap on each app's audio process and a private aggregate device to read it.
 2. The tap is set to `mutedWhenTapped`, so the app's original output is silenced at the source.
-3. Fader replays the captured audio through its own `AVAudioEngine`, applying your volume — so the slider changes what you actually hear.
+3. Fader replays the captured audio through its own `AVAudioEngine`, applying your volume, so the slider changes what you actually hear.
 
 Each app gets its own engine, which is what makes per-app output routing possible.
 
 Two details that are easy to get wrong, in case you're building something similar:
 
 - **Chromium and Electron apps** (Chrome, Spotify, Discord, Slack) render audio from a helper subprocess. The parent process still registers as an audio client, so tapping it alone yields a perfectly valid, permanently silent tap. Fader taps every process under a bundle ID and lets the tap mix them down.
-- **`NSAudioCaptureUsageDescription` must be in a real `Info.plist`.** Xcode's `INFOPLIST_KEY_*` build settings only support a fixed list of known keys and will silently drop this one — and without it, macOS never prompts and feeds you silence.
+- **`NSAudioCaptureUsageDescription` must be in a real `Info.plist`.** Xcode's `INFOPLIST_KEY_*` build settings only support a fixed list of known keys and will silently drop this one. Without it, macOS never prompts and feeds you silence.
 
 ## Building from source
 
@@ -83,7 +83,7 @@ open Fader.xcodeproj
 
 Build and run the `Fader` scheme. No dependencies.
 
-Note that Fader **cannot be sandboxed** — process taps are unavailable inside the App Sandbox, which also means it can't ship on the Mac App Store.
+Note that Fader **cannot be sandboxed**: process taps are unavailable inside the App Sandbox, which also means it can't ship on the Mac App Store.
 
 If you build it yourself without a Developer ID certificate, macOS re-signs the app on each build and resets its permissions, so you'll be re-granting audio access frequently. That's expected for local development.
 
@@ -91,12 +91,12 @@ If you build it yourself without a Developer ID certificate, macOS re-signs the 
 
 Issues and pull requests are welcome. Useful things to know:
 
-- `ProcessTap.swift` — capture, mute, replay, metering for a single app
-- `ProcessAudioMixer.swift` — app discovery, volume pipeline (mute × solo × duck), ducking
-- `AudioDevices.swift` — Core Audio property wrappers and output device enumeration
-- `ContentView.swift` — the panel; each row is itself the slider
-- `AppDelegate.swift` — floating panel, menu bar, hotkey, settings window
+- `ProcessTap.swift`: capture, mute, replay, metering for a single app
+- `ProcessAudioMixer.swift`: app discovery, volume pipeline (mute × solo × duck), ducking
+- `AudioDevices.swift`: Core Audio property wrappers and output device enumeration
+- `ContentView.swift`: the panel; each row is itself the slider
+- `AppDelegate.swift`: floating panel, menu bar, hotkey, settings window
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
