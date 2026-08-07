@@ -49,6 +49,7 @@ struct SettingsView: View {
                 }
 
                 Toggle("Keep panel open (pin)", isOn: $prefs.isPinned)
+                Toggle("Hide Finder", isOn: $prefs.hideFinderEnabled)
             }
 
             Section {

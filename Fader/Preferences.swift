@@ -48,6 +48,7 @@ final class Preferences: ObservableObject {
         static let isPinned = "isPinned"
         static let autoDuck = "autoDuck"
         static let duckLevel = "duckLevel"
+        static let hideFinder = "hideFinder"
     }
 
     @Published var appSettings: [String: AppSettings] {
@@ -83,6 +84,11 @@ final class Preferences: ObservableObject {
         didSet { defaults.set(duckLevel, forKey: Key.duckLevel) }
     }
 
+    /// Finder is always running, so it always shows up in the mixer unless hidden.
+    @Published var hideFinderEnabled: Bool {
+        didSet { defaults.set(hideFinderEnabled, forKey: Key.hideFinder) }
+    }
+
     private init() {
         appSettings = Preferences.load([String: AppSettings].self, forKey: Key.apps) ?? [:]
         profiles = Preferences.load([Profile].self, forKey: Key.profiles) ?? []
@@ -97,6 +103,7 @@ final class Preferences: ObservableObject {
         isPinned = defaults.bool(forKey: Key.isPinned)
         autoDuckEnabled = defaults.object(forKey: Key.autoDuck) as? Bool ?? false
         duckLevel = defaults.object(forKey: Key.duckLevel) as? Double ?? 0.25
+        hideFinderEnabled = defaults.object(forKey: Key.hideFinder) as? Bool ?? false
     }
 
     func settings(for bundleID: String) -> AppSettings {

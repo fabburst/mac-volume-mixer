@@ -242,6 +242,7 @@ final class ProcessAudioMixer: ObservableObject {
             $0.activationPolicy == .regular
                 && $0.bundleIdentifier != nil
                 && $0.bundleIdentifier != Bundle.main.bundleIdentifier
+                && !(prefs.hideFinderEnabled && $0.bundleIdentifier == "com.apple.finder")
         }
         let audioProcesses = CoreAudioProcess.runningAudioProcesses()
 
