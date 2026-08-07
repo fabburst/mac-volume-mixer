@@ -1,0 +1,291 @@
+//
+//  AppDelegate.swift
+//  Blendr
+//
+//  Created by Meer Patel on 8/6/26.
+//
+
+#if os(macOS)
+import AppKit
+import SwiftUI
+import Combine
+import Carbon.HIToolbox
+
+/// A nonactivating panel that can still become key, so SwiftUI controls
+/// (like the drag-to-set rows) can track mouse drags without the app stealing focus.
+final class FloatingPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
+/// Owns the floating "island" panel: no Dock icon, summoned from a screen edge with a
+/// global hotkey, and persists in the background as a menu bar agent.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var panel: FloatingPanel?
+    private var settingsWindow: NSWindow?
+    private var hotKey: HotKey?
+    private var statusItem: NSStatusItem?
+    private var scrollMonitor: Any?
+    private var cancellables = Set<AnyCancellable>()
+
+    private let mixer = ProcessAudioMixer()
+    private let prefs = Preferences.shared
+    private var isVisible = false
+
+    private let panelWidth: CGFloat = 344
+    private let panelHeight: CGFloat = 520
+    private let edgeMargin: CGFloat = 14
+
+    /// Debug aid: `kill -USR1 <pid>` toggles the panel without needing to find any UI.
+    private static weak var current: AppDelegate?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        AppDelegate.current = self
+        signal(SIGUSR1) { _ in
+            DispatchQueue.main.async { AppDelegate.current?.toggle() }
+        }
+
+        NSApp.setActivationPolicy(.accessory)
+        setupPanel()
+        setupStatusItem()
+        setupScrollToAdjust()
+        registerHotKey()
+
+        // Unpinning should let a panel that is currently open behave normally again.
+        prefs.$isPinned
+            .sink { [weak self] pinned in
+                guard let self, !pinned, self.isVisible, self.panel?.isKeyWindow == false else { return }
+                self.hide()
+            }
+            .store(in: &cancellables)
+    }
+
+    // MARK: - Panel
+
+    private func setupPanel() {
+        guard let screen = NSScreen.main else { return }
+        let area = screen.visibleFrame
+        let frame = NSRect(x: area.maxX, y: area.midY - panelHeight / 2, width: panelWidth, height: panelHeight)
+
+        let panel = FloatingPanel(contentRect: frame,
+                                  styleMask: [.borderless, .nonactivatingPanel],
+                                  backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        panel.isMovableByWindowBackground = false
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        // Always dark, regardless of the system light/dark setting.
+        panel.appearance = NSAppearance(named: .darkAqua)
+
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(panelDidResignKey),
+            name: NSWindow.didResignKeyNotification, object: panel)
+
+        let hosting = NSHostingView(rootView: ContentView(mixer: mixer))
+        hosting.frame = NSRect(x: 0, y: 0, width: panelWidth, height: panelHeight)
+        panel.contentView = hosting
+
+        self.panel = panel
+    }
+
+    // MARK: - Menu bar
+
+    private func setupStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: "Blendr")
+
+        let menu = NSMenu()
+        menu.delegate = self
+
+        let toggleItem = NSMenuItem(title: "Show Mixer", action: #selector(toggleFromMenu), keyEquivalent: "")
+        toggleItem.target = self
+        menu.addItem(toggleItem)
+
+        let pinItem = NSMenuItem(title: "Keep Open", action: #selector(togglePin), keyEquivalent: "")
+        pinItem.target = self
+        pinItem.tag = MenuTag.pin.rawValue
+        menu.addItem(pinItem)
+
+        let duckItem = NSMenuItem(title: "Duck During Calls", action: #selector(toggleDuck), keyEquivalent: "")
+        duckItem.target = self
+        duckItem.tag = MenuTag.duck.rawValue
+        menu.addItem(duckItem)
+
+        menu.addItem(.separator())
+
+        let profilesItem = NSMenuItem(title: "Profiles", action: nil, keyEquivalent: "")
+        profilesItem.tag = MenuTag.profiles.rawValue
+        profilesItem.submenu = NSMenu()
+        menu.addItem(profilesItem)
+
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
+        menu.addItem(.separator())
+
+        let quitItem = NSMenuItem(title: "Quit Blendr", action: #selector(quit), keyEquivalent: "q")
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        item.menu = menu
+        self.statusItem = item
+    }
+
+    private enum MenuTag: Int {
+        case pin = 1, duck = 2, profiles = 3
+    }
+
+    /// Scrolling over the menu bar icon nudges the frontmost app's volume without
+    /// opening the panel at all.
+    private func setupScrollToAdjust() {
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            guard let self, let button = self.statusItem?.button, event.window == button.window else {
+                return event
+            }
+            let delta = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY / 400 : event.scrollingDeltaY / 40
+            guard delta != 0 else { return nil }
+            self.mixer.adjustVolume(bundleID: nil, by: Double(delta))
+            return nil
+        }
+    }
+
+    @objc private func toggleFromMenu() { toggle() }
+    @objc private func quit() { NSApp.terminate(nil) }
+
+    @objc private func togglePin() {
+        prefs.isPinned.toggle()
+    }
+
+    @objc private func toggleDuck() {
+        prefs.autoDuckEnabled.toggle()
+    }
+
+    @objc private func applyProfile(_ sender: NSMenuItem) {
+        guard let profile = prefs.profiles.first(where: { $0.name == sender.title }) else { return }
+        mixer.applyProfile(profile)
+    }
+
+    @objc private func openSettings() {
+        if let settingsWindow {
+            NSApp.activate(ignoringOtherApps: true)
+            settingsWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+
+        let view = SettingsView(mixer: mixer) { [weak self] in self?.registerHotKey() }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 340),
+                              styleMask: [.titled, .closable],
+                              backing: .buffered, defer: false)
+        window.title = "Blendr Settings"
+        window.contentView = NSHostingView(rootView: view)
+        window.center()
+        window.isReleasedWhenClosed = false
+        settingsWindow = window
+
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func panelDidResignKey() {
+        guard isVisible, !prefs.isPinned else { return }
+        hide()
+    }
+
+    // MARK: - Hotkey
+
+    private func registerHotKey() {
+        // Carbon consumes the keystroke, so it never reaches the focused app — and unlike
+        // an NSEvent global monitor it needs no Accessibility permission.
+        hotKey = nil
+        hotKey = HotKey(keyCode: prefs.hotKeyCode, modifiers: prefs.hotKeyModifiers) { [weak self] in
+            self?.toggle()
+        }
+    }
+
+    // MARK: - Show / hide
+
+    /// Panel geometry anchored to the configured screen edge.
+    private func frames(on screen: NSScreen) -> (hidden: NSRect, visible: NSRect) {
+        let area = screen.visibleFrame
+        let originY = area.midY - panelHeight / 2
+        switch prefs.panelEdge {
+        case .right:
+            // Start fully offscreen so the slide reads as coming from beyond the edge.
+            return (NSRect(x: area.maxX + 8, y: originY, width: panelWidth, height: panelHeight),
+                    NSRect(x: area.maxX - panelWidth - edgeMargin, y: originY, width: panelWidth, height: panelHeight))
+        case .left:
+            return (NSRect(x: area.minX - panelWidth - 8, y: originY, width: panelWidth, height: panelHeight),
+                    NSRect(x: area.minX + edgeMargin, y: originY, width: panelWidth, height: panelHeight))
+        }
+    }
+
+    private func toggle() {
+        isVisible ? hide() : show()
+    }
+
+    private func show() {
+        // Prefer the screen the cursor is on, so it appears where the user is looking.
+        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
+            ?? NSScreen.main
+        guard let panel, let screen else { return }
+        let (hidden, visible) = frames(on: screen)
+
+        panel.setFrame(hidden, display: false)
+        panel.alphaValue = 0
+        panel.makeKeyAndOrderFront(nil)
+
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.42
+            // Control point y > 1 overshoots slightly, so the panel glides a touch past its
+            // resting position and settles — a spring feel plain ease-out can't give.
+            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 1.35, 0.35, 1)
+            panel.animator().setFrame(visible, display: true)
+            panel.animator().alphaValue = 1
+        }
+        isVisible = true
+    }
+
+    private func hide() {
+        guard let panel, let screen = panel.screen ?? NSScreen.main else { return }
+        let (hidden, _) = frames(on: screen)
+        isVisible = false
+
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.2
+            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.9, 0.5)
+            panel.animator().setFrame(hidden, display: true)
+            panel.animator().alphaValue = 0
+        }, completionHandler: { [weak panel] in
+            panel?.orderOut(nil)
+        })
+    }
+}
+
+extension AppDelegate: NSMenuDelegate {
+    /// Rebuild the dynamic bits right before the menu is shown, so state is never stale.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.item(withTag: MenuTag.pin.rawValue)?.state = prefs.isPinned ? .on : .off
+        menu.item(withTag: MenuTag.duck.rawValue)?.state = prefs.autoDuckEnabled ? .on : .off
+
+        guard let profilesItem = menu.item(withTag: MenuTag.profiles.rawValue) else { return }
+        let submenu = NSMenu()
+        if prefs.profiles.isEmpty {
+            let empty = NSMenuItem(title: "No profiles yet", action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            submenu.addItem(empty)
+        } else {
+            for profile in prefs.profiles {
+                let item = NSMenuItem(title: profile.name, action: #selector(applyProfile(_:)), keyEquivalent: "")
+                item.target = self
+                submenu.addItem(item)
+            }
+        }
+        profilesItem.submenu = submenu
+    }
+}
+#endif
