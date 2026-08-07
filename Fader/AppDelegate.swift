@@ -75,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let button = self?.statusItem?.button else { return }
                 button.image = NSImage(
                     systemSymbolName: update == nil ? "slider.horizontal.3" : "slider.horizontal.3.badge.exclamationmark",
-                    accessibilityDescription: update == nil ? "Fader" : "Fader — update available")
+                    accessibilityDescription: update == nil ? "Fader" : "Fader, update available")
                 button.toolTip = update.map { "Fader \($0.version) is available" }
             }
             .store(in: &cancellables)

@@ -47,7 +47,7 @@ nonisolated final class HotKey {
 
         guard status == noErr else {
             HotKey.registry[id] = nil
-            FaderLog.write("hotkey: RegisterEventHotKey failed (\(status)) — combination may be taken")
+            FaderLog.write("hotkey: RegisterEventHotKey failed (\(status)), combination may be taken")
             return nil
         }
         FaderLog.write("hotkey registered (keyCode=\(keyCode), modifiers=\(modifiers))")
