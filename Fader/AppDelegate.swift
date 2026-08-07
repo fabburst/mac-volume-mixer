@@ -351,8 +351,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             panel.animator().alphaValue = 0
         }, completionHandler: { [weak self, weak panel] in
             panel?.orderOut(nil)
-            // Only once it is actually off screen, so meters stay live through the slide-out.
-            self?.mixer.setPanelVisible(false)
+            // Only once it is actually off screen, so meters stay live through the slide-out
+            // — and not at all if a show() raced in while the slide was still running.
+            guard let self, !self.isVisible else { return }
+            self.mixer.setPanelVisible(false)
         })
     }
 }
