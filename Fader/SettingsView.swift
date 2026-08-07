@@ -1,6 +1,6 @@
 //
 //  SettingsView.swift
-//  Blendr
+//  Fader
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -86,7 +86,7 @@ struct SettingsView: View {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            BlendrLog.write("launch at login \(enabled ? "register" : "unregister") failed: \(error)")
+            FaderLog.write("launch at login \(enabled ? "register" : "unregister") failed: \(error)")
             // Reflect what actually happened rather than what was requested.
             launchAtLogin = SMAppService.mainApp.status == .enabled
         }

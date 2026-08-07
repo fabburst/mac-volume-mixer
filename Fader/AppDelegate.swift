@@ -1,6 +1,6 @@
 //
 //  AppDelegate.swift
-//  Blendr
+//  Fader
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -36,17 +36,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let panelHeight: CGFloat = 520
     private let edgeMargin: CGFloat = 14
 
-    /// Debug aid: `kill -USR1 <pid>` toggles the panel without needing to find any UI.
+    /// Weak back-reference used by the DEBUG-only signal handlers below.
     private static weak var current: AppDelegate?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.current = self
+        #if DEBUG
+        // Lets a development build be driven without clicking: `kill -USR1 <pid>` toggles
+        // the panel, `-USR2` opens settings.
         signal(SIGUSR1) { _ in
             DispatchQueue.main.async { AppDelegate.current?.toggle() }
         }
         signal(SIGUSR2) { _ in
             DispatchQueue.main.async { AppDelegate.current?.openSettings() }
         }
+        #endif
 
         NSApp.setActivationPolicy(.accessory)
         setupPanel()
@@ -98,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: "Blendr")
+        item.button?.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: "Fader")
 
         let menu = NSMenu()
         menu.delegate = self
@@ -134,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "Quit Blendr", action: #selector(quit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "Quit Fader", action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -211,7 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 340),
                               styleMask: [.titled, .closable],
                               backing: .buffered, defer: false)
-        window.title = "Blendr Settings"
+        window.title = "Fader Settings"
         window.contentView = NSHostingView(rootView: view)
         window.center()
         window.isReleasedWhenClosed = false

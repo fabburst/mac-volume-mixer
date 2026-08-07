@@ -1,6 +1,6 @@
 //
 //  AudioDevices.swift
-//  Blendr
+//  Fader
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -120,9 +120,9 @@ nonisolated enum AudioDevices {
 
         return ids.compactMap { id in
             guard hasOutputChannels(id), let uid = stringProperty(kAudioDevicePropertyDeviceUID, of: id) else { return nil }
-            // Skip the private aggregates Blendr itself creates for each tap.
+            // Skip the private aggregates Fader itself creates for each tap.
             let name = stringProperty(kAudioObjectPropertyName, of: id) ?? uid
-            guard !name.hasPrefix("Blendr-") else { return nil }
+            guard !name.hasPrefix("Fader-") else { return nil }
             return Device(uid: uid, name: name)
         }
     }

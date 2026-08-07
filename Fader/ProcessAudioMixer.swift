@@ -1,6 +1,6 @@
 //
 //  ProcessAudioMixer.swift
-//  Blendr
+//  Fader
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -65,13 +65,16 @@ final class ProcessAudioMixer: ObservableObject {
     @Published private(set) var soloedBundleID: String?
     /// True while a comms app is talking and auto-duck is pulling everything else down.
     @Published private(set) var isDucking = false
+    /// Set when taps are running but every sample is silent — almost always a denied
+    /// audio-capture permission, which macOS reports by handing over silence, not an error.
+    @Published private(set) var needsAudioPermission = false
 
     private let prefs = Preferences.shared
     private var taps: [String: ProcessTap] = [:]
     private var pendingBundleIDs: Set<String> = []
     private var refreshTimer: Timer?
     private var meterTimer: Timer?
-    private let audioSetupQueue = DispatchQueue(label: "com.blendr.audiosetup")
+    private let audioSetupQueue = DispatchQueue(label: "com.fader.audiosetup")
 
     /// Apps whose audio is voice — used to decide when to duck everything else.
     private static let commsBundleIDs: Set<String> = [
@@ -200,6 +203,11 @@ final class ProcessAudioMixer: ObservableObject {
             }
         }
 
+        // Every running tap silent for a sustained stretch means we are being fed silence
+        // rather than audio — flag it so the UI can explain instead of just looking broken.
+        let denied = !taps.isEmpty && taps.values.allSatisfy(\.looksPermissionDenied)
+        if denied != needsAudioPermission { needsAudioPermission = denied }
+
         updateDucking(commsIsLoud: commsIsLoud)
     }
 
@@ -283,7 +291,7 @@ final class ProcessAudioMixer: ObservableObject {
                         self.applyVolumes()
                     }
                 } catch {
-                    BlendrLog.write("tap failed for \(name) [\(bundleID)]: \(error)")
+                    FaderLog.write("tap failed for \(name) [\(bundleID)]: \(error)")
                     Task { @MainActor [weak self] in
                         self?.pendingBundleIDs.remove(bundleID)
                     }

@@ -1,6 +1,6 @@
 //
 //  Preferences.swift
-//  Blendr
+//  Fader
 //
 //  Created by Meer Patel on 8/6/26.
 //

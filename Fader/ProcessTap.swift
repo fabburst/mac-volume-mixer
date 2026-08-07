@@ -1,6 +1,6 @@
 //
 //  ProcessTap.swift
-//  Blendr
+//  Fader
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -9,11 +9,12 @@
 import CoreAudio
 @preconcurrency import AVFoundation
 
-nonisolated enum BlendrLog {
-    private static let url = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Logs/BlendrDebug.log")
-    private static let lock = NSLock()
-
+/// Debug-only tracing. Release builds must not litter a log file in every user's
+/// `~/Library/Logs`, so this compiles away entirely outside DEBUG.
+nonisolated enum FaderLog {
     static func write(_ message: String) {
+        #if DEBUG
+        let url = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Logs/FaderDebug.log")
         let line = "[\(Date())] \(message)\n"
         guard let data = line.data(using: .utf8) else { return }
         lock.lock()
@@ -25,7 +26,12 @@ nonisolated enum BlendrLog {
         } else {
             try? data.write(to: url)
         }
+        #endif
     }
+
+    #if DEBUG
+    private static let lock = NSLock()
+    #endif
 }
 
 enum ProcessTapError: Error {
@@ -61,9 +67,11 @@ nonisolated final class ProcessTap {
     private var hasLoggedBufferFailure = false
 
     /// Written on the realtime IO thread, read from the main actor for the meter.
-    /// A single `Float` word is written atomically on ARM64, so a lock would only add
+    /// A single word is written atomically on ARM64, so a lock would only add
     /// priority-inversion risk on the audio thread for no correctness gain.
     private var meterLevel: Float = 0
+    private var buffersReceived: Int = 0
+    private var buffersWithSignal: Int = 0
 
     var volume: Float {
         get { playerNode.volume }
@@ -72,6 +80,14 @@ nonisolated final class ProcessTap {
 
     /// Most recent smoothed peak, 0...1.
     var level: Float { meterLevel }
+
+    /// macOS does not report denied audio-capture permission as an error — it hands the
+    /// tap a perfectly well-formed stream of digital silence forever. So the only way to
+    /// tell "permission denied" from "app is genuinely quiet" is to watch for a tap that
+    /// has run for a while without a single non-zero sample.
+    var looksPermissionDenied: Bool {
+        buffersReceived > 200 && buffersWithSignal == 0
+    }
 
     init(processObjectIDs: [AudioObjectID], name: String, outputDeviceUID: String?) throws {
         self.name = name
@@ -114,7 +130,7 @@ nonisolated final class ProcessTap {
 
         let aggregateUID = UUID().uuidString
         let aggregateDescription: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "Blendr-\(name)-\(aggregateUID)",
+            kAudioAggregateDeviceNameKey: "Fader-\(name)-\(aggregateUID)",
             kAudioAggregateDeviceUIDKey: aggregateUID,
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceTapAutoStartKey: true,
@@ -136,7 +152,7 @@ nonisolated final class ProcessTap {
             do {
                 try engine.outputNode.auAudioUnit.setDeviceID(deviceID)
             } catch {
-                BlendrLog.write("[\(name)] could not route to \(outputDeviceUID): \(error)")
+                FaderLog.write("[\(name)] could not route to \(outputDeviceUID): \(error)")
             }
         }
 
@@ -165,7 +181,7 @@ nonisolated final class ProcessTap {
         do {
             try engine.start()
         } catch {
-            BlendrLog.write("[\(name)] engine.start() failed: \(error)")
+            FaderLog.write("[\(name)] engine.start() failed: \(error)")
             AudioDeviceStop(newAggregateDeviceID, newIOProcID)
             AudioDeviceDestroyIOProcID(newAggregateDeviceID, newIOProcID)
             AudioHardwareDestroyAggregateDevice(newAggregateDeviceID)
@@ -179,7 +195,7 @@ nonisolated final class ProcessTap {
         guard let sourceBuffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: bufferList) else {
             if !hasLoggedBufferFailure {
                 hasLoggedBufferFailure = true
-                BlendrLog.write("[\(name)] could not wrap tap buffer")
+                FaderLog.write("[\(name)] could not wrap tap buffer")
             }
             return
         }
@@ -201,7 +217,7 @@ nonisolated final class ProcessTap {
         guard status != .error else {
             if !hasLoggedBufferFailure {
                 hasLoggedBufferFailure = true
-                BlendrLog.write("[\(name)] conversion failed: \(conversionError?.localizedDescription ?? "unknown")")
+                FaderLog.write("[\(name)] conversion failed: \(conversionError?.localizedDescription ?? "unknown")")
             }
             return
         }
@@ -221,6 +237,12 @@ nonisolated final class ProcessTap {
                 peak = max(peak, abs(samples[frame]))
             }
         }
+
+        // Track raw signal (before the volume scaling below) to tell a denied capture
+        // permission apart from an app that simply isn't making noise.
+        buffersReceived += 1
+        if peak > 0 { buffersWithSignal += 1 }
+
         // Scale by the node's own volume so the meter shows what you actually hear.
         peak *= playerNode.volume
         meterLevel = peak > meterLevel ? peak : meterLevel * 0.82

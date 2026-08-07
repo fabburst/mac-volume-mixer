@@ -1,6 +1,6 @@
 //
 //  AudioApp.swift
-//  Blendr
+//  Fader
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -17,7 +17,7 @@ struct AudioApp: Identifiable {
     /// The level the user set. Independent of mute/solo/duck, which scale it on the way out.
     var volume: Double
     var isMuted: Bool = false
-    /// True while Blendr is actually tapping this app — i.e. it is making sound right now.
+    /// True while Fader is actually tapping this app — i.e. it is making sound right now.
     var isActive: Bool = false
     /// Smoothed output level, 0...1, for the meter.
     var level: Double = 0

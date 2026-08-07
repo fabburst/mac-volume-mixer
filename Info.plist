@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Blendr captures each app's audio so it can give you a separate volume slider for every app.</string>
+	<string>Fader captures each app's audio so it can give you a separate volume slider for every app.</string>
 	<key>LSUIElement</key>
 	<true/>
 </dict>

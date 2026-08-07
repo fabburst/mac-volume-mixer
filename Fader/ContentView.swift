@@ -1,11 +1,14 @@
 //
 //  ContentView.swift
-//  Blendr
+//  Fader
 //
 //  Created by Meer Patel on 8/6/26.
 //
 
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 struct ContentView: View {
     @ObservedObject var mixer: ProcessAudioMixer
@@ -18,7 +21,9 @@ struct ContentView: View {
 
     private var island: some View {
         Group {
-            if mixer.apps.isEmpty {
+            if mixer.needsAudioPermission {
+                permissionPrompt
+            } else if mixer.apps.isEmpty {
                 emptyState
             } else {
                 ScrollView {
@@ -55,6 +60,53 @@ struct ContentView: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
                 .animation(.spring(response: 0.35, dampingFraction: 0.8), value: mixer.isDucking)
         }
+    }
+
+    /// macOS answers a denied capture permission with silence rather than an error, so
+    /// without this the app just looks broken. Say what is wrong and how to fix it.
+    private var permissionPrompt: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "waveform.badge.exclamationmark")
+                .font(.system(size: 30, weight: .light))
+                .foregroundStyle(.white.opacity(0.7))
+
+            VStack(spacing: 6) {
+                Text("Fader can't hear your apps")
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+
+                Text("macOS needs permission to record system audio before Fader can control each app's volume.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Button {
+                openAudioCaptureSettings()
+            } label: {
+                Text("Open Settings")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 7)
+                    .background(Capsule().fill(.white))
+            }
+            .buttonStyle(.plain)
+
+            Text("Then quit and reopen Fader.")
+                .font(.system(size: 10.5))
+                .foregroundStyle(.white.opacity(0.4))
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func openAudioCaptureSettings() {
+        #if os(macOS)
+        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+        if let url { NSWorkspace.shared.open(url) }
+        #endif
     }
 
     private var emptyState: some View {
