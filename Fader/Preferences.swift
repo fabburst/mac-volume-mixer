@@ -71,8 +71,6 @@ final class Preferences: ObservableObject {
         didSet { defaults.set(panelEdge.rawValue, forKey: Key.panelEdge) }
     }
 
-    /// Off by default: the panel stays put until it is explicitly dismissed, rather than
-    /// vanishing the moment focus moves to another window.
     @Published var hideOnClickAway: Bool {
         didSet { defaults.set(hideOnClickAway, forKey: Key.hideOnClickAway) }
     }
@@ -102,7 +100,8 @@ final class Preferences: ObservableObject {
         hotKeyModifiers = storedModifiers == 0 ? UInt32(optionKey | cmdKey) : UInt32(storedModifiers)
 
         panelEdge = PanelEdge(rawValue: defaults.string(forKey: Key.panelEdge) ?? "") ?? .right
-        hideOnClickAway = defaults.bool(forKey: Key.hideOnClickAway)
+        // On by default: the panel gets out of the way once you click back into your work.
+        hideOnClickAway = defaults.object(forKey: Key.hideOnClickAway) as? Bool ?? true
         autoDuckEnabled = defaults.object(forKey: Key.autoDuck) as? Bool ?? false
         duckLevel = defaults.object(forKey: Key.duckLevel) as? Double ?? 0.25
         hideFinderEnabled = defaults.object(forKey: Key.hideFinder) as? Bool ?? false

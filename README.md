@@ -25,7 +25,7 @@ macOS gives you exactly one volume. Fader gives you one per app.
 
 Volumes, mutes and routing are remembered per app across restarts.
 
-The panel floats above every other window and stays put until you dismiss it with the hotkey, Escape, or the menu bar. If you'd rather it disappear as soon as you click elsewhere, turn on "Hide when clicking away" in Settings.
+The panel floats above every other window, and closes again when you click back into your work, or on Escape or the hotkey. Turn off "Hide when clicking away" in Settings to keep it open instead.
 
 ## Updates
 

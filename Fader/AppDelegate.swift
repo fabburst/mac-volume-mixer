@@ -112,7 +112,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // could cover the mixer. `.screenSaver` sits above all of them, including the menu
         // bar and Dock, which is what "always on top" has to mean to be useful.
         panel.level = .screenSaver
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        // `.transient` rather than `.stationary`: a stationary window stays on screen during
+        // Mission Control, where it draws above the thumbnails but never receives the mouse,
+        // so dragging a slider silently rearranges windows instead. Transient hides the
+        // panel for the duration, which is both correct and what you'd expect.
+        panel.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle]
         panel.isMovableByWindowBackground = false
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
@@ -314,6 +318,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         panel.setFrame(hidden, display: false)
         panel.alphaValue = 0
+        // Re-assert on every show: AppKit lowers the level back to the pop-up-menu range
+        // when the collection behaviour is applied, so setting it once at construction
+        // does not stick.
+        panel.level = .screenSaver
         panel.makeKeyAndOrderFront(nil)
         // `makeKeyAndOrderFront` only orders within the active app; as a background agent
         // we're usually not it, so force the panel in front of everything regardless.
