@@ -76,12 +76,10 @@ final class ProcessAudioMixer: ObservableObject {
     private var meterTimer: Timer?
     private let audioSetupQueue = DispatchQueue(label: "com.fader.audiosetup")
 
-    /// Apps whose audio is voice — used to decide when to duck everything else.
-    private static let commsBundleIDs: Set<String> = [
-        "us.zoom.xos", "com.hnc.Discord", "com.microsoft.teams", "com.microsoft.teams2",
-        "com.tinyspeck.slackmacgap", "com.cisco.webexmeetingsapp", "com.skype.skype",
-        "com.google.Chrome.app.kjgfgldnnfoeklkmfkjfagphfepbbdan", "com.apple.FaceTime"
-    ]
+    /// Bundle IDs currently holding the microphone open. Anything using input is on a
+    /// call, which is a far better signal than a hardcoded list of "meeting apps" — it
+    /// catches browser calls (Meet, Teams web, Discord web) that no list would cover.
+    private var callBundleIDs: Set<String> = []
     private var duckingUntil: Date?
 
     init() {
@@ -178,7 +176,8 @@ final class ProcessAudioMixer: ObservableObject {
     private func effectiveVolume(for app: AudioApp) -> Double {
         if app.isMuted { return 0 }
         if let soloedBundleID, soloedBundleID != app.bundleID { return 0 }
-        if isDucking, !Self.commsBundleIDs.contains(app.bundleID) {
+        // Never duck the app you're actually talking on.
+        if isDucking, !callBundleIDs.contains(app.bundleID) {
             return app.volume * prefs.duckLevel
         }
         return app.volume
@@ -194,12 +193,12 @@ final class ProcessAudioMixer: ObservableObject {
             return
         }
 
-        var commsIsLoud = false
+        var someoneIsTalking = false
         for index in apps.indices {
             let level = Double(taps[apps[index].bundleID]?.level ?? 0)
             apps[index].level = level
-            if level > 0.02, Self.commsBundleIDs.contains(apps[index].bundleID) {
-                commsIsLoud = true
+            if level > 0.02, callBundleIDs.contains(apps[index].bundleID) {
+                someoneIsTalking = true
             }
         }
 
@@ -208,20 +207,26 @@ final class ProcessAudioMixer: ObservableObject {
         let denied = !taps.isEmpty && taps.values.allSatisfy(\.looksPermissionDenied)
         if denied != needsAudioPermission { needsAudioPermission = denied }
 
-        updateDucking(commsIsLoud: commsIsLoud)
+        updateDucking(someoneIsTalking: someoneIsTalking)
     }
 
-    /// Hold the ducked state briefly after speech stops, so natural pauses between words
-    /// don't make the music pump up and down.
-    private func updateDucking(commsIsLoud: Bool) {
+    /// Ducks while an app that holds the microphone is also producing sound. The state is
+    /// held briefly afterwards so pauses between words don't make music pump up and down.
+    private func updateDucking(someoneIsTalking: Bool) {
         guard prefs.autoDuckEnabled else {
-            if isDucking { isDucking = false; applyVolumes() }
+            if isDucking {
+                isDucking = false
+                applyVolumes()
+            }
             return
         }
 
-        if commsIsLoud {
+        if someoneIsTalking {
             duckingUntil = Date().addingTimeInterval(1.5)
-            if !isDucking { isDucking = true; applyVolumes() }
+            if !isDucking {
+                isDucking = true
+                applyVolumes()
+            }
         } else if isDucking, let until = duckingUntil, Date() >= until {
             isDucking = false
             applyVolumes()
@@ -239,6 +244,22 @@ final class ProcessAudioMixer: ObservableObject {
                 && $0.bundleIdentifier != Bundle.main.bundleIdentifier
         }
         let audioProcesses = CoreAudioProcess.runningAudioProcesses()
+
+        // Apps holding the microphone open are the call apps — a live signal that covers
+        // browser calls (Meet, Teams web) no hardcoded list could. It is only *used*
+        // together with that app's output level, because apps like Zoom keep the mic open
+        // outside of meetings and would otherwise duck everything forever.
+        let previousCallBundleIDs = callBundleIDs
+        callBundleIDs = Set(audioProcesses.lazy
+            .filter(\.isRunningInput)
+            .map { process in
+                runningApps.compactMap(\.bundleIdentifier)
+                    .first { process.bundleID == $0 || process.bundleID.hasPrefix($0 + ".") }
+                    ?? process.bundleID
+            })
+        if callBundleIDs != previousCallBundleIDs {
+            FaderLog.write("mic active in: \(callBundleIDs.sorted())")
+        }
 
         var updated: [AudioApp] = []
         var seenBundleIDs = Set<String>()
@@ -313,6 +334,8 @@ final class ProcessAudioMixer: ObservableObject {
         if let soloedBundleID, !stillRunning.contains(soloedBundleID) {
             self.soloedBundleID = nil
         }
+
+
     }
 }
 

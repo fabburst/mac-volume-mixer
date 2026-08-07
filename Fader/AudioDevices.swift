@@ -15,6 +15,9 @@ nonisolated enum CoreAudioProcess {
         let objectID: AudioObjectID
         let bundleID: String
         let isRunningOutput: Bool
+        /// True while the process is capturing from an input device — i.e. its microphone
+        /// is live, which is the most reliable "this app is on a call" signal there is.
+        let isRunningInput: Bool
     }
 
     static func runningAudioProcesses() -> [RunningProcess] {
@@ -23,7 +26,8 @@ nonisolated enum CoreAudioProcess {
             guard let bundleID = readProcessBundleID(objectID) else { return nil }
             return RunningProcess(objectID: objectID,
                                   bundleID: bundleID,
-                                  isRunningOutput: readIsRunningOutput(objectID))
+                                  isRunningOutput: readBoolProperty(kAudioProcessPropertyIsRunningOutput, of: objectID),
+                                  isRunningInput: readBoolProperty(kAudioProcessPropertyIsRunningInput, of: objectID))
         }
     }
 
@@ -57,9 +61,9 @@ nonisolated enum CoreAudioProcess {
         return value as String
     }
 
-    private static func readIsRunningOutput(_ objectID: AudioObjectID) -> Bool {
+    private static func readBoolProperty(_ selector: AudioObjectPropertySelector, of objectID: AudioObjectID) -> Bool {
         var address = AudioObjectPropertyAddress(
-            mSelector: kAudioProcessPropertyIsRunningOutput,
+            mSelector: selector,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain)
         var size = UInt32(MemoryLayout<UInt32>.size)
