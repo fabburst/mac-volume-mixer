@@ -336,6 +336,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             panel.animator().alphaValue = 1
         }
         isVisible = true
+        mixer.setPanelVisible(true)
     }
 
     private func hide() {
@@ -348,8 +349,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             context.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.9, 0.5)
             panel.animator().setFrame(hidden, display: true)
             panel.animator().alphaValue = 0
-        }, completionHandler: { [weak panel] in
+        }, completionHandler: { [weak self, weak panel] in
             panel?.orderOut(nil)
+            // Only once it is actually off screen, so meters stay live through the slide-out.
+            self?.mixer.setPanelVisible(false)
         })
     }
 }
