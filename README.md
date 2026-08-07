@@ -32,7 +32,15 @@ Volumes, mutes and routing are remembered per app across restarts.
 
 ## Install
 
-Download the latest `Fader.app` from [Releases](../../releases), drag it to `/Applications`, and launch it.
+Download the latest `Fader.app` from [Releases](../../releases) and drag it to `/Applications`.
+
+Fader is not yet signed with an Apple Developer ID, so macOS will refuse to open it and claim the app "is damaged". It isn't — that is what Gatekeeper says about any app downloaded without a paid signing certificate. Clear the quarantine flag once:
+
+```sh
+xattr -d com.apple.quarantine /Applications/Fader.app
+```
+
+Then open it normally. (If you'd rather not run that, you can [build from source](#building-from-source) instead.)
 
 Fader lives in the menu bar — it has no Dock icon and no main window. Press **⌥⌘B** or click the menu bar icon to open the mixer.
 
@@ -62,8 +70,8 @@ Two details that are easy to get wrong, in case you're building something simila
 ## Building from source
 
 ```sh
-git clone <your-repo-url>
-cd fader
+git clone https://github.com/thewimpykid/fader-mac.git
+cd fader-mac
 open Fader.xcodeproj
 ```
 
