@@ -28,7 +28,7 @@ final class UpdateChecker: ObservableObject {
     @Published private(set) var isChecking = false
     @Published private(set) var lastCheck: Date?
 
-    private let feedURL = URL(string: "https://api.github.com/repos/thewimpykid/fader-mac/releases/latest")!
+    private let feedURL = URL(string: "https://api.github.com/repos/thewimpykid/faderonmac/releases/latest")!
     private var timer: Timer?
 
     /// The version this build reports, e.g. "1.0".

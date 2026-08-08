@@ -78,12 +78,23 @@ Two details that are easy to get wrong, in case you're building something simila
 ## Building from source
 
 ```sh
-git clone https://github.com/thewimpykid/fader-mac.git
-cd fader-mac
+git clone https://github.com/thewimpykid/faderonmac.git
+cd faderonmac
 open Fader.xcodeproj
 ```
 
 Build and run the `Fader` scheme. No dependencies.
+
+To build a release that runs on both Intel and Apple silicon, pass an explicit
+destination. A plain `xcodebuild build` only produces a slice for the machine you
+are on, which is how an Apple silicon Mac quietly ships an arm64-only app:
+
+```sh
+xcodebuild -project Fader.xcodeproj -scheme Fader -configuration Release \
+  -destination 'generic/platform=macOS' build
+```
+
+Check the result with `lipo -archs`; it should print `x86_64 arm64`.
 
 Note that Fader **cannot be sandboxed**: process taps are unavailable inside the App Sandbox, which also means it can't ship on the Mac App Store.
 
