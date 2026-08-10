@@ -50,6 +50,7 @@ struct SettingsView: View {
 
                 Toggle("Hide when clicking away", isOn: $prefs.hideOnClickAway)
                 Toggle("Hide Finder", isOn: $prefs.hideFinderEnabled)
+                Toggle("Monochrome icons", isOn: $prefs.monochromeIconsEnabled)
             }
 
             Section {

@@ -49,6 +49,7 @@ final class Preferences: ObservableObject {
         static let autoDuck = "autoDuck"
         static let duckLevel = "duckLevel"
         static let hideFinder = "hideFinder"
+        static let monochromeIcons = "monochromeIcons"
     }
 
     @Published var appSettings: [String: AppSettings] {
@@ -89,6 +90,12 @@ final class Preferences: ObservableObject {
         didSet { defaults.set(hideFinderEnabled, forKey: Key.hideFinder) }
     }
 
+    /// Renders every app icon as a plain white silhouette instead of its real colors,
+    /// for users who want the whole panel colorless like the system volume HUD.
+    @Published var monochromeIconsEnabled: Bool {
+        didSet { defaults.set(monochromeIconsEnabled, forKey: Key.monochromeIcons) }
+    }
+
     private init() {
         appSettings = Preferences.load([String: AppSettings].self, forKey: Key.apps) ?? [:]
         profiles = Preferences.load([Profile].self, forKey: Key.profiles) ?? []
@@ -105,6 +112,7 @@ final class Preferences: ObservableObject {
         autoDuckEnabled = defaults.object(forKey: Key.autoDuck) as? Bool ?? false
         duckLevel = defaults.object(forKey: Key.duckLevel) as? Double ?? 0.25
         hideFinderEnabled = defaults.object(forKey: Key.hideFinder) as? Bool ?? false
+        monochromeIconsEnabled = defaults.object(forKey: Key.monochromeIcons) as? Bool ?? false
     }
 
     func settings(for bundleID: String) -> AppSettings {
