@@ -42,7 +42,13 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
+        .background {
+            #if os(macOS)
+            GlassEffectView(cornerRadius: 24)
+            #else
+            Color.black
+            #endif
+        }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(alignment: .top) { duckingBanner }
     }
@@ -104,7 +110,10 @@ struct ContentView: View {
 
     private func openAudioCaptureSettings() {
         #if os(macOS)
-        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+        // Process taps are gated by "Screen & System Audio Recording", not Microphone —
+        // deep-linking to Privacy_Microphone sent users to a toggle that does nothing for
+        // this permission, leaving the app stuck on this screen no matter what they granted.
+        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
         if let url { NSWorkspace.shared.open(url) }
         #endif
     }
