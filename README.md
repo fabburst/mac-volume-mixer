@@ -35,7 +35,7 @@ It deliberately does not install updates for you. Fader is not signed with an Ap
 
 ## Requirements
 
-- macOS 14.4 or later (Fader uses Core Audio process taps, added in macOS 14.2)
+- macOS 26 or later (Fader uses Core Audio process taps and the system's native Liquid Glass material)
 - Apple silicon or Intel
 
 ## Install
