@@ -186,6 +186,7 @@ struct VolumeRow: View {
 
                     VolumeTrack(volume: $volume, isSilenced: isSilenced)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text("\(Int(volume * 100))")
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))
@@ -198,7 +199,6 @@ struct VolumeRow: View {
             .padding(.vertical, 10)
             .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
             .background(isHovering ? Color.white.opacity(0.08) : Color.clear)
-            .overlay(alignment: .bottom) { meter(width: geo.size.width) }
         }
         .frame(height: 52)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -208,20 +208,6 @@ struct VolumeRow: View {
         .animation(.smooth(duration: 0.3), value: app.isActive)
         .animation(.smooth(duration: 0.2), value: isSilenced)
         .contextMenu { contextMenu }
-    }
-
-    /// Live output level, drawn as a hairline along the bottom edge so it never competes
-    /// with the volume track above it.
-    @ViewBuilder
-    private func meter(width: CGFloat) -> some View {
-        if app.isActive && !isSilenced {
-            Capsule()
-                .fill(.white.opacity(0.5))
-                .frame(width: max(0, width * min(app.level * 1.6, 1)), height: 1.5)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 2)
-                .animation(.linear(duration: 1.0 / 24.0), value: app.level)
-        }
     }
 
     private var icon: some View {
@@ -299,8 +285,13 @@ private struct VolumeTrack: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
+                // Matches the tick-dot look of the system volume slider: a round-capped
+                // dash with a near-zero segment length renders as evenly spaced dots.
                 Capsule()
-                    .fill(.white.opacity(0.25))
+                    .strokeBorder(
+                        .white.opacity(0.3),
+                        style: StrokeStyle(lineWidth: trackHeight, lineCap: .round, dash: [0.01, trackHeight * 2.4])
+                    )
                     .frame(height: trackHeight)
 
                 Capsule()
