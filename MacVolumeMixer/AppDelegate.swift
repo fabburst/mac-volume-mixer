@@ -75,8 +75,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let button = self?.statusItem?.button else { return }
                 button.image = NSImage(
                     systemSymbolName: update == nil ? "slider.horizontal.3" : "slider.horizontal.3.badge.exclamationmark",
-                    accessibilityDescription: update == nil ? "Mac Volume Mixer" : "Mac Volume Mixer, update available")
-                button.toolTip = update.map { "Mac Volume Mixer \($0.version) is available" }
+                    accessibilityDescription: update == nil ? "Mac Volume Mixer" : String(localized: "Mac Volume Mixer, update available"))
+                button.toolTip = update.map { String(localized: "Mac Volume Mixer \($0.version) is available") }
             }
             .store(in: &cancellables)
 
@@ -145,32 +145,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.delegate = self
 
-        let toggleItem = NSMenuItem(title: "Show Mixer", action: #selector(toggleFromMenu), keyEquivalent: "")
+        let toggleItem = NSMenuItem(title: String(localized: "Show Mixer"), action: #selector(toggleFromMenu), keyEquivalent: "")
         toggleItem.target = self
         menu.addItem(toggleItem)
 
-        let pinItem = NSMenuItem(title: "Hide When Clicking Away", action: #selector(togglePin), keyEquivalent: "")
+        let pinItem = NSMenuItem(title: String(localized: "Hide When Clicking Away"), action: #selector(togglePin), keyEquivalent: "")
         pinItem.target = self
         pinItem.tag = MenuTag.pin.rawValue
         menu.addItem(pinItem)
 
-        let duckItem = NSMenuItem(title: "Duck During Calls", action: #selector(toggleDuck), keyEquivalent: "")
+        let duckItem = NSMenuItem(title: String(localized: "Duck During Calls"), action: #selector(toggleDuck), keyEquivalent: "")
         duckItem.target = self
         duckItem.tag = MenuTag.duck.rawValue
         menu.addItem(duckItem)
 
         menu.addItem(.separator())
 
-        let profilesItem = NSMenuItem(title: "Profiles", action: nil, keyEquivalent: "")
+        let profilesItem = NSMenuItem(title: String(localized: "Profiles"), action: nil, keyEquivalent: "")
         profilesItem.tag = MenuTag.profiles.rawValue
         profilesItem.submenu = NSMenu()
         menu.addItem(profilesItem)
 
-        let saveProfileItem = NSMenuItem(title: "Save Current as Profile…", action: #selector(saveProfile), keyEquivalent: "")
+        let saveProfileItem = NSMenuItem(title: String(localized: "Save Current as Profile…"), action: #selector(saveProfile), keyEquivalent: "")
         saveProfileItem.target = self
         menu.addItem(saveProfileItem)
 
-        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: String(localized: "Settings…"), action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
 
@@ -183,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateItem.isHidden = true
         menu.addItem(updateItem)
 
-        let quitItem = NSMenuItem(title: "Quit Mac Volume Mixer", action: #selector(quit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: String(localized: "Quit Mac Volume Mixer"), action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -231,14 +231,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
 
         let alert = NSAlert()
-        alert.messageText = "Save Profile"
-        alert.informativeText = "Stores the current volume of every app so you can restore it later."
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(localized: "Save Profile")
+        alert.informativeText = String(localized: "Stores the current volume of every app so you can restore it later.")
+        alert.addButton(withTitle: String(localized: "Save"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
 
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 220, height: 24))
-        field.placeholderString = "Profile name"
-        field.stringValue = "Profile \(prefs.profiles.count + 1)"
+        field.placeholderString = String(localized: "Profile name")
+        field.stringValue = String(localized: "Profile \(prefs.profiles.count + 1)")
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
 
@@ -374,7 +374,7 @@ extension AppDelegate: NSMenuDelegate {
 
         if let updateItem = menu.item(withTag: MenuTag.update.rawValue) {
             if let update = updates.availableUpdate {
-                updateItem.title = "Update to \(update.version)…"
+                updateItem.title = String(localized: "Update to \(update.version)…")
                 updateItem.isHidden = false
             } else {
                 updateItem.isHidden = true
@@ -384,7 +384,7 @@ extension AppDelegate: NSMenuDelegate {
         guard let profilesItem = menu.item(withTag: MenuTag.profiles.rawValue) else { return }
         let submenu = NSMenu()
         if prefs.profiles.isEmpty {
-            let empty = NSMenuItem(title: "No profiles yet", action: nil, keyEquivalent: "")
+            let empty = NSMenuItem(title: String(localized: "No profiles yet"), action: nil, keyEquivalent: "")
             empty.isEnabled = false
             submenu.addItem(empty)
         } else {

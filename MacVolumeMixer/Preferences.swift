@@ -13,7 +13,23 @@ import Carbon.HIToolbox
 enum PanelEdge: String, CaseIterable, Identifiable {
     case left, right
     var id: String { rawValue }
-    var label: String { self == .left ? "Left" : "Right" }
+    var label: String { self == .left ? String(localized: "Left") : String(localized: "Right") }
+}
+
+/// Which localization the app runs in. `.system` defers to macOS.
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case system, french, english
+
+    var id: String { rawValue }
+
+    /// nil means "let macOS decide".
+    var localeIdentifier: String? {
+        switch self {
+        case .system: return nil
+        case .french: return "fr"
+        case .english: return "en"
+        }
+    }
 }
 
 /// Per-app state that should survive relaunches.
@@ -50,6 +66,7 @@ final class Preferences: ObservableObject {
         static let duckLevel = "duckLevel"
         static let hideFinder = "hideFinder"
         static let monochromeIcons = "monochromeIcons"
+        static let language = "language"
     }
 
     @Published var appSettings: [String: AppSettings] {
@@ -96,6 +113,12 @@ final class Preferences: ObservableObject {
         didSet { defaults.set(monochromeIconsEnabled, forKey: Key.monochromeIcons) }
     }
 
+    /// Overrides the app's localization. Applying it relaunches the app, so this only
+    /// stores the choice — `LanguageSwitcher` performs the switch.
+    @Published var language: AppLanguage {
+        didSet { defaults.set(language.rawValue, forKey: Key.language) }
+    }
+
     private init() {
         appSettings = Preferences.load([String: AppSettings].self, forKey: Key.apps) ?? [:]
         profiles = Preferences.load([Profile].self, forKey: Key.profiles) ?? []
@@ -113,6 +136,7 @@ final class Preferences: ObservableObject {
         duckLevel = defaults.object(forKey: Key.duckLevel) as? Double ?? 0.25
         hideFinderEnabled = defaults.object(forKey: Key.hideFinder) as? Bool ?? false
         monochromeIconsEnabled = defaults.object(forKey: Key.monochromeIcons) as? Bool ?? false
+        language = AppLanguage(rawValue: defaults.string(forKey: Key.language) ?? "") ?? .system
     }
 
     func settings(for bundleID: String) -> AppSettings {

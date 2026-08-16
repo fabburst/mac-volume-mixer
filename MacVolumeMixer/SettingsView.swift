@@ -54,6 +54,19 @@ struct SettingsView: View {
                 Toggle("Hide when clicking away", isOn: $prefs.hideOnClickAway)
                 Toggle("Hide Finder", isOn: $prefs.hideFinderEnabled)
                 Toggle("Monochrome icons", isOn: $prefs.monochromeIconsEnabled)
+
+                Picker("Language", selection: $prefs.language) {
+                    Text("System").tag(AppLanguage.system)
+                    Text("Français").tag(AppLanguage.french)
+                    Text("English").tag(AppLanguage.english)
+                }
+                .onChange(of: prefs.language) { _, newValue in
+                    LanguageSwitcher.apply(newValue)
+                }
+            } footer: {
+                Text("Changing the language relaunches Mac Volume Mixer.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section {
@@ -129,7 +142,7 @@ struct SettingsView: View {
                 Button("Save Current") {
                     let typed = newProfileName.trimmingCharacters(in: .whitespacesAndNewlines)
                     // Fall back to an auto-name so the button is never a dead end.
-                    let name = typed.isEmpty ? "Profile \(prefs.profiles.count + 1)" : typed
+                    let name = typed.isEmpty ? String(localized: "Profile \(prefs.profiles.count + 1)") : typed
                     prefs.profiles.removeAll { $0.name == name }
                     prefs.profiles.append(Profile(name: name, volumes: mixer.currentVolumesForProfile()))
                     newProfileName = ""
