@@ -1,6 +1,6 @@
 //
-//  FaderApp.swift
-//  Fader
+//  MacVolumeMixerApp.swift
+//  MacVolumeMixer
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -8,7 +8,7 @@
 import SwiftUI
 
 @main
-struct FaderApp: App {
+struct MacVolumeMixerApp: App {
     #if os(macOS)
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif

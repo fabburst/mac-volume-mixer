@@ -3,7 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Fader captures each app's audio so it can give you a separate volume slider for every app.</string>
+	<string>Mac Volume Mixer captures each app's audio so it can give you a separate volume slider for every app.</string>
+	<key>CFBundleDisplayName</key>
+	<string>Mac Volume Mixer</string>
+	<key>CFBundleName</key>
+	<string>Mac Volume Mixer</string>
 	<key>LSUIElement</key>
 	<true/>
 </dict>

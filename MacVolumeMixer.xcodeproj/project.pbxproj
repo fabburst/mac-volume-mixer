@@ -7,13 +7,13 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		1467B1253025417D00000099 /* Fader.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Fader.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1467B1253025417D00000099 /* Mac Volume Mixer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mac Volume Mixer.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		1467B1273025417D00000099 /* Fader */ = {
+		1467B1273025417D00000099 /* MacVolumeMixer */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Fader;
+			path = MacVolumeMixer;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -32,7 +32,7 @@
 		1467B11C3025417D00000099 = {
 			isa = PBXGroup;
 			children = (
-				1467B1273025417D00000099 /* Fader */,
+				1467B1273025417D00000099 /* MacVolumeMixer */,
 				1467B1263025417D00000099 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -40,7 +40,7 @@
 		1467B1263025417D00000099 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				1467B1253025417D00000099 /* Fader.app */,
+				1467B1253025417D00000099 /* Mac Volume Mixer.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,9 +48,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		1467B1243025417D00000099 /* Fader */ = {
+		1467B1243025417D00000099 /* MacVolumeMixer */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 1467B1303025417E00000099 /* Build configuration list for PBXNativeTarget "Fader" */;
+			buildConfigurationList = 1467B1303025417E00000099 /* Build configuration list for PBXNativeTarget "MacVolumeMixer" */;
 			buildPhases = (
 				1467B1213025417D00000099 /* Sources */,
 				1467B1223025417D00000099 /* Frameworks */,
@@ -61,13 +61,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				1467B1273025417D00000099 /* Fader */,
+				1467B1273025417D00000099 /* MacVolumeMixer */,
 			);
-			name = Fader;
+			name = MacVolumeMixer;
 			packageProductDependencies = (
 			);
-			productName = Fader;
-			productReference = 1467B1253025417D00000099 /* Fader.app */;
+			productName = MacVolumeMixer;
+			productReference = 1467B1253025417D00000099 /* Mac Volume Mixer.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -85,7 +85,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 1467B1203025417D00000099 /* Build configuration list for PBXProject "Fader" */;
+			buildConfigurationList = 1467B1203025417D00000099 /* Build configuration list for PBXProject "MacVolumeMixer" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -99,7 +99,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				1467B1243025417D00000099 /* Fader */,
+				1467B1243025417D00000099 /* MacVolumeMixer */,
 			);
 		};
 /* End PBXProject section */
@@ -256,8 +256,8 @@
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.BlossomBuild.Fader;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.fabburst.MacVolumeMixer;
+				PRODUCT_NAME = "Mac Volume Mixer";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -287,8 +287,8 @@
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.BlossomBuild.Fader;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.fabburst.MacVolumeMixer;
+				PRODUCT_NAME = "Mac Volume Mixer";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -304,7 +304,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		1467B1203025417D00000099 /* Build configuration list for PBXProject "Fader" */ = {
+		1467B1203025417D00000099 /* Build configuration list for PBXProject "MacVolumeMixer" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				1467B12E3025417E00000099 /* Debug */,
@@ -313,7 +313,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		1467B1303025417E00000099 /* Build configuration list for PBXNativeTarget "Fader" */ = {
+		1467B1303025417E00000099 /* Build configuration list for PBXNativeTarget "MacVolumeMixer" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				1467B1313025417E00000099 /* Debug */,

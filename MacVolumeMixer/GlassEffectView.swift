@@ -1,6 +1,6 @@
 //
 //  GlassEffectView.swift
-//  Fader
+//  MacVolumeMixer
 //
 
 #if os(macOS)

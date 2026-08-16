@@ -1,6 +1,6 @@
 //
 //  SettingsView.swift
-//  Fader
+//  MacVolumeMixer
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -88,7 +88,7 @@ struct SettingsView: View {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            FaderLog.write("launch at login \(enabled ? "register" : "unregister") failed: \(error)")
+            MixerLog.write("launch at login \(enabled ? "register" : "unregister") failed: \(error)")
             // Reflect what actually happened rather than what was requested.
             launchAtLogin = SMAppService.mainApp.status == .enabled
         }

@@ -1,6 +1,6 @@
 //
 //  AudioDevices.swift
-//  Fader
+//  MacVolumeMixer
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -124,9 +124,9 @@ nonisolated enum AudioDevices {
 
         return ids.compactMap { id in
             guard hasOutputChannels(id), let uid = stringProperty(kAudioDevicePropertyDeviceUID, of: id) else { return nil }
-            // Skip the private aggregates Fader itself creates for each tap.
+            // Skip the private aggregates Mac Volume Mixer itself creates for each tap.
             let name = stringProperty(kAudioObjectPropertyName, of: id) ?? uid
-            guard !name.hasPrefix("Fader-") else { return nil }
+            guard !name.hasPrefix("MacVolumeMixer-") else { return nil }
             return Device(uid: uid, name: name)
         }
     }

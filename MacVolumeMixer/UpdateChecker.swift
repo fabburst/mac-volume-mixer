@@ -1,6 +1,6 @@
 //
 //  UpdateChecker.swift
-//  Fader
+//  MacVolumeMixer
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -13,9 +13,9 @@ import Foundation
 /// Checks GitHub Releases for a newer version and surfaces it — it deliberately does not
 /// install anything.
 ///
-/// Fader is ad-hoc signed, and macOS ties privacy permissions to the signing identity, so
+/// Mac Volume Mixer is ad-hoc signed, and macOS ties privacy permissions to the signing identity, so
 /// a silent in-place update would look like a brand new app to the system: the
-/// audio-capture grant would be dropped and Fader would go quiet with no explanation. A
+/// audio-capture grant would be dropped and Mac Volume Mixer would go quiet with no explanation. A
 /// manual update keeps the user in the loop, so re-granting permission makes sense to them.
 @MainActor
 final class UpdateChecker: ObservableObject {
@@ -28,7 +28,7 @@ final class UpdateChecker: ObservableObject {
     @Published private(set) var isChecking = false
     @Published private(set) var lastCheck: Date?
 
-    private let feedURL = URL(string: "https://api.github.com/repos/thewimpykid/faderonmac/releases/latest")!
+    private let feedURL = URL(string: "https://api.github.com/repos/fabburst/mac-volume-mixer/releases/latest")!
     private var timer: Timer?
 
     /// The version this build reports, e.g. "1.0".
@@ -74,7 +74,7 @@ final class UpdateChecker: ObservableObject {
                 : nil
         } catch {
             // A failed check is not worth bothering anyone about; try again tomorrow.
-            FaderLog.write("update check failed: \(error.localizedDescription)")
+            MixerLog.write("update check failed: \(error.localizedDescription)")
         }
     }
 

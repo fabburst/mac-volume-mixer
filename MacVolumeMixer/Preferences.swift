@@ -1,6 +1,6 @@
 //
 //  Preferences.swift
-//  Fader
+//  MacVolumeMixer
 //
 //  Created by Meer Patel on 8/6/26.
 //

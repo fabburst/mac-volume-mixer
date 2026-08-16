@@ -1,6 +1,6 @@
 //
 //  AppDelegate.swift
-//  Fader
+//  MacVolumeMixer
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -75,8 +75,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let button = self?.statusItem?.button else { return }
                 button.image = NSImage(
                     systemSymbolName: update == nil ? "slider.horizontal.3" : "slider.horizontal.3.badge.exclamationmark",
-                    accessibilityDescription: update == nil ? "Fader" : "Fader, update available")
-                button.toolTip = update.map { "Fader \($0.version) is available" }
+                    accessibilityDescription: update == nil ? "Mac Volume Mixer" : "Mac Volume Mixer, update available")
+                button.toolTip = update.map { "Mac Volume Mixer \($0.version) is available" }
             }
             .store(in: &cancellables)
 
@@ -140,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: "Fader")
+        item.button?.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: "Mac Volume Mixer")
 
         let menu = NSMenu()
         menu.delegate = self
@@ -183,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateItem.isHidden = true
         menu.addItem(updateItem)
 
-        let quitItem = NSMenuItem(title: "Quit Fader", action: #selector(quit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "Quit Mac Volume Mixer", action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -261,7 +261,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 340),
                               styleMask: [.titled, .closable],
                               backing: .buffered, defer: false)
-        window.title = "Fader Settings"
+        window.title = "Mac Volume Mixer Settings"
         window.contentView = NSHostingView(rootView: view)
         window.center()
         window.isReleasedWhenClosed = false

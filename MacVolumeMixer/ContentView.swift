@@ -1,6 +1,6 @@
 //
 //  ContentView.swift
-//  Fader
+//  MacVolumeMixer
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -84,11 +84,11 @@ struct ContentView: View {
                 .foregroundStyle(.white.opacity(0.7))
 
             VStack(spacing: 6) {
-                Text("Fader can't hear your apps")
+                Text("Mac Volume Mixer can't hear your apps")
                     .font(.system(size: 14, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
 
-                Text("macOS needs permission to record system audio before Fader can control each app's volume.")
+                Text("macOS needs permission to record system audio before Mac Volume Mixer can control each app's volume.")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.white.opacity(0.6))
                     .multilineTextAlignment(.center)
@@ -107,7 +107,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
 
-            Text("Then quit and reopen Fader.")
+            Text("Then quit and reopen Mac Volume Mixer.")
                 .font(.system(size: 10.5))
                 .foregroundStyle(.white.opacity(0.4))
         }

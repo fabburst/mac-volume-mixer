@@ -1,6 +1,6 @@
 //
 //  HotKey.swift
-//  Fader
+//  MacVolumeMixer
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -47,10 +47,10 @@ nonisolated final class HotKey {
 
         guard status == noErr else {
             HotKey.registry[id] = nil
-            FaderLog.write("hotkey: RegisterEventHotKey failed (\(status)), combination may be taken")
+            MixerLog.write("hotkey: RegisterEventHotKey failed (\(status)), combination may be taken")
             return nil
         }
-        FaderLog.write("hotkey registered (keyCode=\(keyCode), modifiers=\(modifiers))")
+        MixerLog.write("hotkey registered (keyCode=\(keyCode), modifiers=\(modifiers))")
     }
 
     private static func installSharedHandler() -> Bool {
@@ -77,7 +77,7 @@ nonisolated final class HotKey {
             1, &eventType, nil, &handlerRef)
 
         guard status == noErr else {
-            FaderLog.write("hotkey: InstallEventHandler failed (\(status))")
+            MixerLog.write("hotkey: InstallEventHandler failed (\(status))")
             return false
         }
         return true

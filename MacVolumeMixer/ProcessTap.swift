@@ -1,6 +1,6 @@
 //
 //  ProcessTap.swift
-//  Fader
+//  MacVolumeMixer
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -11,10 +11,10 @@ import CoreAudio
 
 /// Debug-only tracing. Release builds must not litter a log file in every user's
 /// `~/Library/Logs`, so this compiles away entirely outside DEBUG.
-nonisolated enum FaderLog {
+nonisolated enum MixerLog {
     static func write(_ message: String) {
         #if DEBUG
-        let url = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Logs/FaderDebug.log")
+        let url = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Logs/MacVolumeMixerDebug.log")
         let line = "[\(Date())] \(message)\n"
         guard let data = line.data(using: .utf8) else { return }
         lock.lock()
@@ -144,7 +144,7 @@ nonisolated final class ProcessTap: @unchecked Sendable {
 
         let aggregateUID = UUID().uuidString
         let aggregateDescription: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "Fader-\(name)-\(aggregateUID)",
+            kAudioAggregateDeviceNameKey: "MacVolumeMixer-\(name)-\(aggregateUID)",
             kAudioAggregateDeviceUIDKey: aggregateUID,
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceTapAutoStartKey: true,
@@ -166,7 +166,7 @@ nonisolated final class ProcessTap: @unchecked Sendable {
             do {
                 try engine.outputNode.auAudioUnit.setDeviceID(deviceID)
             } catch {
-                FaderLog.write("[\(name)] could not route to \(outputDeviceUID): \(error)")
+                MixerLog.write("[\(name)] could not route to \(outputDeviceUID): \(error)")
             }
         }
 
@@ -195,7 +195,7 @@ nonisolated final class ProcessTap: @unchecked Sendable {
         do {
             try engine.start()
         } catch {
-            FaderLog.write("[\(name)] engine.start() failed: \(error)")
+            MixerLog.write("[\(name)] engine.start() failed: \(error)")
             AudioDeviceStop(newAggregateDeviceID, newIOProcID)
             AudioDeviceDestroyIOProcID(newAggregateDeviceID, newIOProcID)
             AudioHardwareDestroyAggregateDevice(newAggregateDeviceID)
@@ -224,12 +224,12 @@ nonisolated final class ProcessTap: @unchecked Sendable {
         do {
             try engine.start()
             playerNode.play()
-            FaderLog.write("[\(name)] recovered after output device change")
+            MixerLog.write("[\(name)] recovered after output device change")
         } catch {
             // Most likely the device this tap was pinned to is gone; let the mixer
             // rebuild the tap from scratch rather than leave the app muted.
             needsRebuild = true
-            FaderLog.write("[\(name)] could not restart after device change: \(error)")
+            MixerLog.write("[\(name)] could not restart after device change: \(error)")
         }
     }
 
@@ -237,7 +237,7 @@ nonisolated final class ProcessTap: @unchecked Sendable {
         guard let sourceBuffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: bufferList) else {
             if !hasLoggedBufferFailure {
                 hasLoggedBufferFailure = true
-                FaderLog.write("[\(name)] could not wrap tap buffer")
+                MixerLog.write("[\(name)] could not wrap tap buffer")
             }
             return
         }
@@ -259,7 +259,7 @@ nonisolated final class ProcessTap: @unchecked Sendable {
         guard status != .error else {
             if !hasLoggedBufferFailure {
                 hasLoggedBufferFailure = true
-                FaderLog.write("[\(name)] conversion failed: \(conversionError?.localizedDescription ?? "unknown")")
+                MixerLog.write("[\(name)] conversion failed: \(conversionError?.localizedDescription ?? "unknown")")
             }
             return
         }

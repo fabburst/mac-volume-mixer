@@ -1,6 +1,6 @@
 //
 //  ProcessAudioMixer.swift
-//  Fader
+//  MacVolumeMixer
 //
 //  Created by Meer Patel on 8/6/26.
 //
@@ -76,7 +76,7 @@ final class ProcessAudioMixer: ObservableObject {
     private var meterTimer: Timer?
     /// Whether the island is on screen, i.e. whether meter levels are worth publishing.
     private var isPanelVisible = false
-    private let audioSetupQueue = DispatchQueue(label: "com.fader.audiosetup")
+    private let audioSetupQueue = DispatchQueue(label: "com.fabburst.macvolumemixer.audiosetup")
 
     /// Bundle IDs currently holding the microphone open. Anything using input is on a
     /// call, which is a far better signal than a hardcoded list of "meeting apps" — it
@@ -277,7 +277,7 @@ final class ProcessAudioMixer: ObservableObject {
         // A tap whose replay engine has died still mutes its app at the source, so the app
         // would go silent with no clue why. Drop those and let the pass below rebuild them.
         for (bundleID, tap) in taps where tap.needsRebuild || !tap.isRunning {
-            FaderLog.write("rebuilding stalled tap for \(bundleID)")
+            MixerLog.write("rebuilding stalled tap for \(bundleID)")
             taps.removeValue(forKey: bundleID)?.stop()
             if let index = apps.firstIndex(where: { $0.bundleID == bundleID }) {
                 apps[index].isActive = false
@@ -288,7 +288,7 @@ final class ProcessAudioMixer: ObservableObject {
         // browser calls (Meet, Teams web) no hardcoded list could. It is only *used*
         // together with that app's output level, because apps like Zoom keep the mic open
         // outside of meetings and would otherwise duck everything forever.
-        // Fader's own taps read from an aggregate input device, so it shows up as a
+        // Mac Volume Mixer's own taps read from an aggregate input device, so it shows up as a
         // microphone user itself — exclude it or it looks like a permanent call.
         let ownBundleID = Bundle.main.bundleIdentifier
         let previousCallBundleIDs = callBundleIDs
@@ -300,7 +300,7 @@ final class ProcessAudioMixer: ObservableObject {
                     ?? process.bundleID
             })
         if callBundleIDs != previousCallBundleIDs {
-            FaderLog.write("mic active in: \(callBundleIDs.sorted())")
+            MixerLog.write("mic active in: \(callBundleIDs.sorted())")
         }
 
         var updated: [AudioApp] = []
@@ -354,7 +354,7 @@ final class ProcessAudioMixer: ObservableObject {
                         self.applyVolumes()
                     }
                 } catch {
-                    FaderLog.write("tap failed for \(name) [\(bundleID)]: \(error)")
+                    MixerLog.write("tap failed for \(name) [\(bundleID)]: \(error)")
                     Task { @MainActor [weak self] in
                         self?.pendingBundleIDs.remove(bundleID)
                     }
