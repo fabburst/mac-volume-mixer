@@ -15,6 +15,8 @@ struct MacVolumeMixerApp: App {
 
     var body: some Scene {
         #if os(macOS)
+        // Deliberately empty: an `.accessory` app never materialises this scene's window,
+        // so Settings is hosted in a window built by the delegate instead.
         Settings {
             EmptyView()
         }

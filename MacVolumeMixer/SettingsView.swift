@@ -22,10 +22,13 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            general.tabItem { Label("General", systemImage: "gearshape") }
-            profilesTab.tabItem { Label("Profiles", systemImage: "square.stack") }
+            general
+                .frame(width: 420)
+                .tabItem { Label("General", systemImage: "gearshape") }
+            profilesTab
+                .frame(width: 420)
+                .tabItem { Label("Profiles", systemImage: "square.stack") }
         }
-        .frame(width: 420, height: 340)
     }
 
     // MARK: - General

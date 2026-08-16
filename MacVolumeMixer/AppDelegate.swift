@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var scrollMonitor: Any?
     private var cancellables = Set<AnyCancellable>()
 
-    private let mixer = ProcessAudioMixer()
+    let mixer = ProcessAudioMixer()
     private let prefs = Preferences.shared
     private let updates = UpdateChecker()
     private var isVisible = false
@@ -250,6 +250,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         prefs.profiles.append(Profile(name: name, volumes: mixer.currentVolumesForProfile()))
     }
 
+    /// Hosts `SettingsView` in a window built here rather than in SwiftUI's `Settings`
+    /// scene: that scene never materialises a window in an `.accessory` app, so the menu
+    /// item would silently do nothing. The window is styled to match the scene's output.
     @objc private func openSettings() {
         if let settingsWindow {
             NSApp.activate(ignoringOtherApps: true)
@@ -261,7 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 340),
                               styleMask: [.titled, .closable],
                               backing: .buffered, defer: false)
-        window.title = "Mac Volume Mixer Settings"
+        window.title = String(localized: "Settings")
         window.contentView = NSHostingView(rootView: view)
         window.center()
         window.isReleasedWhenClosed = false
@@ -278,7 +281,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Hotkey
 
-    private func registerHotKey() {
+    func registerHotKey() {
         // Carbon consumes the keystroke, so it never reaches the focused app — and unlike
         // an NSEvent global monitor it needs no Accessibility permission.
         hotKey = nil
